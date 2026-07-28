@@ -59,6 +59,7 @@ public partial class MainWindow : Window
         int.TryParse(button.Tag.ToString(), out int minutes))
         {
             timer.Interval = TimeSpan.FromMinutes(minutes);
+            //timer.Interval = TimeSpan.FromSeconds(5);
             timer.Start();
 
             WindowState = WindowState.Minimized;
@@ -78,6 +79,10 @@ public partial class MainWindow : Window
         Activate();
         Topmost = true;
         Focus();
+
+        var opacity = alert.Opacity;
+        alert.Opacity = 0.99;
+        alert.Opacity = opacity;
     }
 
     private void Exit_Click(object sender, RoutedEventArgs e)
