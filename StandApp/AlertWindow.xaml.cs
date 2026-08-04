@@ -1,4 +1,5 @@
-﻿using System.Media;
+﻿using System.IO;
+using System.Media;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -13,19 +14,88 @@ public partial class AlertWindow : Window
     {
         InitializeComponent();
 
-        AddTextblock(AbsAndStretch.Before.ToUpper() + AbsAndStretch.List.GetRandom());
+        var filepaths = GetFiles();
 
-        AddTextblock(Back.Before.ToUpper() + Back.List.GetRandom());
+        if (filepaths.Length > 0)
+        {
+            AddTextblock("Случайные упражнения:");
 
-        AddTextblock(Arms.Before.ToUpper() + Arms.List.GetRandom());
+            foreach (var filepath in filepaths)
+            {
+                var exercise = GetRandomExercise(filepath);
 
-        AddTextblock(Legs.Before.ToUpper() + Legs.List.GetRandom());
+                AddTextblock(exercise);
+            }
+        }
+        else
+        {
+            AddTextblock("Упражнения не найдены в вашей папке. " +
+                "Вы всегда можете заполнить её, а пока встаньте и потянитесь :)");
+        }
 
         Loaded += (s, e) =>
         {
             Activate();
             SystemSounds.Exclamation.Play();
         };
+    }
+
+    public string[] GetFiles()
+    {
+        try
+        {
+            string basePath = AppDomain.CurrentDomain.BaseDirectory;
+
+            string userDataFullPath = Path.Combine(basePath, "UserData");
+
+            if (!Directory.Exists(userDataFullPath))
+            {
+                return [];
+            }
+
+            string[] files = Directory.GetFiles(userDataFullPath, "*.txt", SearchOption.TopDirectoryOnly);
+
+            return files.Select(f => Path.GetRelativePath(basePath, f)).ToArray();
+        }
+        catch (Exception ex)
+        {
+            AddTextblock($"Ошибка поиска файлов: {ex.Message}");
+            return [];
+        }
+    }
+
+    public static string GetRandomExercise(string relativeFilepath)
+    {
+        try
+        {
+            string fullPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, relativeFilepath);
+
+            if (!File.Exists(fullPath))
+            {
+                return $"Файл не найден: {relativeFilepath}";
+            }
+
+            string fileContent = File.ReadAllText(fullPath);
+            
+            var exercises = fileContent.Split(
+                [ "===" ],
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            if (exercises.Length == 0)
+            {
+                return "[В файле нет упражнений]";
+            }
+
+            string selectedExercise = exercises[Random.Shared.Next(exercises.Length)];
+
+            return string.IsNullOrWhiteSpace(selectedExercise)
+                ? "[Пустое упражнение]"
+                : selectedExercise;
+        }
+        catch (Exception ex)
+        {
+            return $"Не удалось прочитать файл '{relativeFilepath}': {ex.Message}";
+        }
     }
 
     public void AddTextblock(string? text)
